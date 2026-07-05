@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SmartLoad AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+background:#020617;
+color:#dae2fd;
+font-family:'Inter'
+}
+
+.app{
+display:flex;
+height:100vh
+}
+
+/* ── SIDEBAR ── */
+.side{
+width:240px;
+background:#0b1326;
+padding:24px 16px;
+position:relative;
+display:flex;
+flex-direction:column;
+gap:6px;
+border-right:1px solid #1e293b
+}
+
+.side h2{
+font-size:18px;
+margin:0 0 18px 4px;
+letter-spacing:-0.3px
+}
+
+.stage{
+flex:1;
+padding:24px;
+overflow-y:auto
+}
+
+/* ── CARDS ── */
+.card{
+background:#0d1624;
+padding:16px;
+border-radius:10px;
+margin:8px;
+border:1px solid #1e293b
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:10px
+}
+
+/* ── ALL BUTTONS — same size, unified look ── */
+button{
+width:100%;
+padding:10px 14px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-family:'Inter',sans-serif;
+font-size:13px;
+font-weight:600;
+text-align:left;
+display:flex;
+align-items:center;
+gap:8px;
+transition:all 0.15s;
+margin-top:0
+}
+
+/* Default sidebar button */
+.side button{
+background:#111d31;
+color:#9ab0d0;
+border:1px solid #1e293b
+}
+.side button:hover{
+background:#1a2d4a;
+color:#dae2fd
+}
+
+/* Connect ESP32 */
+#connectBtn{
+background:#0f2240;
+color:#60a5fa;
+border:1px solid #2563eb44
+}
+#connectBtn:hover{
+background:#1a3a5c;
+color:#93c5fd
+}
+
+/* Master Shutdown */
+#shutdownBtn{
+background:#2d0505;
+color:#ef4444;
+border:1px solid #ef444455;
+margin-top:auto
+}
+#shutdownBtn:hover{
+background:#5c0a0a;
+color:#fff;
+border-color:#ef4444
+}
+
+/* Restore Mains */
+#restoreBtn{
+background:#052e16;
+color:#4ade80;
+border:1px solid #22c55e44
+}
+#restoreBtn:hover{
+background:#0a4523;
+color:#86efac
+}
+
+/* Selective Off */
+#selOffBtn{
+background:#2d1a05;
+color:#f59e0b;
+border:1px solid #f59e0b44
+}
+#selOffBtn:hover{
+background:#4a2d08;
+color:#fcd34d
+}
+
+/* Selective On */
+#selOnBtn{
+background:#1a2d05;
+color:#a3e635;
+border:1px solid #84cc1644
+}
+#selOnBtn:hover{
+background:#253d08;
+color:#d9f99d
+}
+
+/* Nav buttons */
+#dashBtn,#billBtn,#reportBtn{
+background:#111d31;
+color:#9ab0d0;
+border:1px solid transparent
+}
+#dashBtn:hover,#billBtn:hover,#reportBtn:hover{
+background:#1a2d4a;
+color:#dae2fd;
+border-color:#2563eb33
+}
+
+/* ── APPLIANCE BORDER STATES ── */
+.green{border:2px solid #4ade80}
+.red{border:2px solid #ef4444}
+
+/* ── LOGIN ── */
+#loginPage{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:radial-gradient(ellipse at 50% 0%,#0d1f3c 0%,#020617 65%)
+}
+
+#loginPage>div{
+background:#0b1326;
+padding:32px;
+border-radius:14px;
+width:300px;
+border:1px solid #1e293b;
+box-shadow:0 20px 60px #00000060
+}
+
+#loginPage h2{
+margin:0 0 20px 0;
+font-size:20px;
+letter-spacing:-0.3px
+}
+
+#loginPage input{
+width:100%;
+padding:10px 12px;
+margin:6px 0;
+background:#0d1b2a;
+border:1px solid #1e3a5c;
+border-radius:8px;
+color:#dae2fd;
+font-family:'Inter',sans-serif;
+font-size:13px;
+outline:none;
+box-sizing:border-box
+}
+
+#loginPage input:focus{border-color:#2563eb}
+
+#loginBtn{
+width:100%;
+padding:12px;
+margin-top:14px;
+background:#2563eb;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-weight:700;
+font-size:14px;
+color:#fff;
+transition:background 0.15s;
+text-align:center;
+justify-content:center
+}
+
+#loginBtn:hover{background:#1d4ed8}
+
+/* ── SIDEBAR DIVIDER ── */
+.side-divider{
+height:1px;
+background:#1e293b;
+margin:8px 0
+}
+
+</style>
+</head>
+
+
+<body>
+
+<!-- LOGIN PAGE -->
+
+<div id="loginPage">
+
+<div>
+
+<h2>⚡ SMARTLOAD LOGIN</h2>
+
+<input id="email"
+placeholder="Email">
+
+<input id="pass"
+type="password"
+placeholder="Password">
+
+<button id="loginBtn" onclick="login()">Sign In</button>
+
+</div>
+
+</div>
+
+
+<!-- DASHBOARD -->
+
+<div class="app" id="dashboard" style="display:none">
+
+<div class="side">
+
+<h2>⚡ SmartLoad</h2>
+
+<button id="dashBtn"   onclick="showSection('dash')">  ⊞ Dashboard</button>
+<button id="billBtn"   onclick="showSection('bill')">  ₹ Billing</button>
+<button id="reportBtn" onclick="showSection('report')">↗ Reports</button>
+
+<div class="side-divider"></div>
+
+<button id="connectBtn" onclick="connectSerial()">🔌 Connect ESP32</button>
+
+<div class="side-divider"></div>
+
+<button id="shutdownBtn" onclick="masterOff()">⊗ MASTER SHUTDOWN</button>
+<button id="restoreBtn"  onclick="masterOn()"> ↺ RESTORE MAINS</button>
+<button id="selOffBtn"   onclick="deviceOff()">⛔ SELECTIVE OFF</button>
+<button id="selOnBtn"    onclick="deviceOn()"> ✓ SELECTIVE ON</button>
+
+</div>
+
+
+<div class="stage">
+
+<div id="dash">
+
+<h2>Dashboard</h2>
+
+<div class="grid">
+
+<div class="card">
+Voltage:
+<span id="voltage">0</span> V
+</div>
+
+<div class="card">
+Current:
+<span id="current">0</span> A
+</div>
+
+<div class="card">
+Power:
+<span id="power">0</span> W
+</div>
+
+<div class="card">
+Units:
+<span id="units">0</span>
+</div>
+
+<div class="card">
+Bill:
+₹<span id="bill">0</span>
+</div>
+
+</div>
+
+
+<h3>Appliances</h3>
+
+<div class="grid">
+
+<div class="card" id="dryer">💨 Dryer</div>
+
+<div class="card" id="straightener">💇‍♀️ Straightener</div>
+
+<div class="card" id="charger">🔋 Charger</div>
+
+<div class="card" id="iron">👕 Iron</div>
+
+</div>
+
+
+<h3 style="margin-top:30px">Live Graph</h3>
+
+<div>
+
+<div class="card">
+
+<canvas id="multiChart"></canvas>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+
+// SERIAL GLOBALS
+
+let port;
+let reader;
+let writer;
+
+
+// CHART
+
+const multiChart = new Chart(
+
+document.getElementById('multiChart'),
+
+{
+
+type:'line',
+
+data:{
+
+labels:[],
+
+datasets:[
+
+{label:'Iron',data:[],borderColor:'red'},
+
+{label:'Dryer',data:[],borderColor:'blue'},
+
+{label:'Straightener',data:[],borderColor:'yellow'},
+
+{label:'Charger',data:[],borderColor:'green'}
+
+]
+
+}
+
+}
+
+);
+
+
+// APPLIANCE DETECTION
+
+function updatePriorityUI(current){
+
+const sig={
+
+iron:9.3,
+
+dryer:4.9,
+
+straightener:1.9,
+
+charger:1.3
+
+};
+
+const devices=["iron","dryer","straightener","charger"];
+
+const elements={
+
+iron:document.getElementById("iron"),
+
+dryer:document.getElementById("dryer"),
+
+straightener:document.getElementById("straightener"),
+
+charger:document.getElementById("charger")
+
+};
+
+const container=document.querySelectorAll(".grid")[1];
+
+let bestSet=[];
+
+let bestError=Infinity;
+
+for(let mask=1;mask<(1<<devices.length);mask++){
+
+let sum=0;
+
+let set=[];
+
+for(let i=0;i<devices.length;i++){
+
+if(mask&(1<<i)){
+
+sum+=sig[devices[i]];
+
+set.push(devices[i]);
+
+}
+
+}
+
+let error=Math.abs(current-sum);
+
+if(error<bestError){
+
+bestError=error;
+
+bestSet=set;
+
+}
+
+}
+
+let detected=bestError<1.2?bestSet:[];
+
+detected.sort((a,b)=>sig[b]-sig[a]);
+
+devices.forEach(d=>{
+
+elements[d].classList.remove("green","red");
+
+elements[d].classList.add("red");
+
+});
+
+detected.forEach(d=>{
+
+container.appendChild(elements[d]);
+
+});
+
+devices.forEach(d=>{
+
+if(!detected.includes(d)){
+
+container.appendChild(elements[d]);
+
+}
+
+});
+
+detected.forEach(d=>{
+
+elements[d].classList.remove("red");
+
+elements[d].classList.add("green");
+
+});
+
+return detected;
+
+}
+
+
+
+// CONNECT SERIAL
+
+async function connectSerial(){
+
+port=await navigator.serial.requestPort();
+
+await port.open({baudRate:115200});
+
+reader=port.readable.getReader();
+
+writer=port.writable.getWriter();
+
+readLoop();
+
+}
+
+
+
+// SERIAL READ LOOP
+
+async function readLoop(){
+
+const decoder=new TextDecoder();
+
+while(true){
+
+const {value}=await reader.read();
+
+if(value){
+
+let text=decoder.decode(value).trim();
+
+let parts=text.split(",");
+
+if(parts.length===3){
+
+let voltage=parseFloat(parts[0]);
+
+let current=parseFloat(parts[1]);
+
+let power=voltage*current;
+
+let units=(power/1000).toFixed(2);
+
+let bill=units*5;
+
+document.getElementById("voltage").innerText=voltage.toFixed(2);
+
+document.getElementById("current").innerText=current.toFixed(2);
+
+document.getElementById("power").innerText=power.toFixed(0);
+
+document.getElementById("units").innerText=units;
+
+document.getElementById("bill").innerText=bill.toFixed(2);
+
+let detected=updatePriorityUI(current);
+
+multiChart.data.labels.push('');
+
+multiChart.data.datasets[0].data.push(detected.includes("iron")?current:null);
+
+multiChart.data.datasets[1].data.push(detected.includes("dryer")?current:null);
+
+multiChart.data.datasets[2].data.push(detected.includes("straightener")?current:null);
+
+multiChart.data.datasets[3].data.push(detected.includes("charger")?current:null);
+
+multiChart.update();
+
+}
+
+}
+
+}
+
+}
+
+
+
+// RELAY COMMAND FUNCTIONS
+
+async function masterOff(){
+
+await writer.write(new TextEncoder().encode("MASTER_OFF\n"));
+
+}
+
+async function masterOn(){
+
+await writer.write(new TextEncoder().encode("MASTER_ON\n"));
+
+}
+
+async function deviceOff(){
+
+await writer.write(new TextEncoder().encode("DEVICE_OFF\n"));
+
+}
+
+async function deviceOn(){
+
+await writer.write(new TextEncoder().encode("DEVICE_ON\n"));
+
+}
+
+
+
+// LOGIN
+
+function login(){
+
+document.getElementById('loginPage').style.display='none';
+
+document.getElementById('dashboard').style.display='flex';
+
+}
+
+
+
+// NAVIGATION
+
+function showSection(sec){
+
+document.getElementById('dash').style.display='none';
+
+if(sec==='dash')
+
+document.getElementById('dash').style.display='block';
+
+}
+
+
+</script>
+
+</body>
+
+</html>
